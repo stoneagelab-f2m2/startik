@@ -3,69 +3,118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Body Cards</title>
+<title>Body Cards - Game v3</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;}
-  body{
-    font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;
-    background:#F4EDE6;
-    display:flex;justify-content:center;
-    min-height:100vh;
-    padding:24px 12px;
-  }
-  .container{text-align:center;padding-top:18px;}
-  h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
-  #startBtn{
-    font-size:20px;font-weight:600;color:#fff;
-    background:#C97D5E;border:none;border-radius:12px;
-    padding:12px 44px;cursor:pointer;
-    box-shadow:0 4px 12px rgba(0,0,0,.15);
-    transition:transform .15s,box-shadow .15s;
-  }
-  #startBtn:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.18);}
-  #board{display:none;flex-direction:row;gap:18px;justify-content:center;align-items:flex-start;padding:24px 8px;}
-  .card-col{display:flex;flex-direction:column;gap:7px;}
-  .master-col{margin-left:36px;display:flex;align-items:flex-start;}
-  .body-card{
-    width:150px;height:180px;border-radius:14px;
-    background:#fff;position:relative;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    box-shadow:0 2px 8px rgba(0,0,0,.07);
-    transition:transform .2s;
-  }
-  .body-card:hover{transform:translateY(-3px);}
-  .score{
-    position:absolute;top:10px;right:14px;
-    font-size:22px;font-weight:700;color:#555;
-    font-family:'Segoe UI',sans-serif;
-  }
-  .svg-box{margin-top:18px;display:flex;align-items:center;justify-content:center;}
-  .char-label{font-size:18px;color:#9A8A80;margin-top:6px;font-weight:500;}
-  .master-card{
-    width:150px;height:180px;border-radius:14px;
-    background:#EDE4DC;
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 2px 8px rgba(0,0,0,.07);
-    font-size:30px;color:#B5A69C;font-weight:600;letter-spacing:4px;
-  }
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;
+  background:#F4EDE6;
+  display:flex;justify-content:center;
+  min-height:100vh;
+  padding:24px 12px;
+}
+.container{text-align:center;padding-top:18px;}
+h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
+
+#startBtn{
+  font-size:20px;font-weight:600;color:#fff;
+  background:#C97D5E;border:none;border-radius:12px;
+  padding:12px 44px;cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+  transition:transform .15s,box-shadow .15s;
+}
+#startBtn:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.18);}
+
+#status{font-size:15px;color:#7A6A60;min-height:24px;margin-bottom:10px;}
+
+#board{
+  display:none;flex-direction:row;gap:18px;
+  justify-content:center;align-items:flex-start;
+  padding:20px 8px;
+}
+
+.player-col{display:flex;flex-direction:column;align-items:center;}
+.player-label{font-size:16px;font-weight:700;color:#5B4A40;margin-bottom:10px;letter-spacing:.5px;}
+.cards-wrap{display:flex;flex-direction:column;gap:7px;}
+
+.body-card{
+  width:150px;height:180px;border-radius:14px;
+  background:#fff;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.07);
+  transition:transform .2s,outline .2s,background .2s;
+}
+
+.score{position:absolute;top:10px;right:14px;font-size:22px;font-weight:700;color:#555;}
+.svg-box{margin-top:18px;display:flex;align-items:center;justify-content:center;}
+.char-label{font-size:18px;color:#9A8A80;margin-top:6px;font-weight:500;}
+
+/* exchange-mode card states */
+.card-selectable-own{cursor:pointer;outline:3px solid #4A90D9;outline-offset:2px;}
+.card-selected-own{outline:3px solid #4A90D9;outline-offset:2px;background:#EBF4FF;}
+.card-selectable-other{cursor:pointer;}
+.card-selectable-other:hover{outline:3px solid #5CB85C;outline-offset:2px;}
+.card-selected-other{outline:3px solid #5CB85C;outline-offset:2px;background:#EBF9EB;}
+
+.exchange-btn{
+  font-size:16px;font-weight:600;color:#fff;
+  background:#C97D5E;border:none;border-radius:10px;
+  padding:8px 24px;cursor:pointer;margin-top:12px;
+}
+.exchange-btn:hover{background:#B86E50;}
+
+/* ---- master group ---- */
+.master-col{margin-left:36px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.master-card{
+  width:150px;height:180px;border-radius:14px;
+  background:#EDE4DC;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.07);
+  font-size:30px;color:#B5A69C;font-weight:600;letter-spacing:4px;
+  cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+}
+.master-card:hover{transform:scale(1.03);box-shadow:0 4px 12px rgba(0,0,0,.12);}
+
+.master-row{display:flex;align-items:center;gap:8px;}
+.active-toggle{
+  width:30px;height:30px;border-radius:50%;
+  border:2px solid #ccc;background:#f0f0f0;
+  font-size:14px;font-weight:700;color:#999;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.active-toggle:hover{border-color:#5CB85C;}
+.active-toggle.active-selected{
+  background:#5CB85C;border-color:#5CB85C;color:#fff;
+}
+
+#action-bar{
+  min-height:60px;display:flex;align-items:center;justify-content:center;
+  margin-top:16px;gap:12px;
+}
+.decide-btn{
+  font-size:20px;font-weight:700;color:#fff;
+  background:#5CB85C;border:none;border-radius:12px;
+  padding:10px 36px;cursor:pointer;
+  box-shadow:0 4px 12px rgba(92,184,92,.3);
+}
+.decide-btn:hover{background:#4CA34C;}
 </style>
 </head>
 <body>
 <div class="container">
   <h1>Body Cards</h1>
   <button id="startBtn" onclick="startGame()">Start</button>
+  <div id="status"></div>
   <div id="board"></div>
+  <div id="action-bar"></div>
 </div>
 
 <script>
 const PARTS=[
-  {ch:'心',score:7},
-  {ch:'口',score:1},
-  {ch:'鼻',score:2},
-  {ch:'耳',score:3},
-  {ch:'眼',score:3},
-  {ch:'手',score:4},
-  {ch:'腳',score:4}
+  {ch:'心',score:7},{ch:'口',score:1},{ch:'鼻',score:2},
+  {ch:'耳',score:3},{ch:'眼',score:3},{ch:'手',score:4},{ch:'腳',score:4}
 ];
 
 const SVG={
@@ -78,6 +127,12 @@ const SVG={
 '腳':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M18 50 C18 56,24 58,32 58 C40 58,46 56,46 50 L46 28 C46 18,42 12,32 12 C22 12,18 18,18 28 Z" fill="#C97D5E"/><circle cx="20" cy="10" r="4" fill="#C97D5E"/><circle cx="32" cy="8" r="4" fill="#C97D5E"/><circle cx="44" cy="10" r="4" fill="#C97D5E"/></svg>'
 };
 
+let playerGroups=[[],[],[]];
+let masterGroup=[];
+let masterOpen=false;
+let masterActiveIdx=-1;
+let exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+
 function shuffle(a){
   for(let i=a.length-1;i>0;i--){
     let j=Math.floor(Math.random()*(i+1));
@@ -89,38 +144,186 @@ function shuffle(a){
 function startGame(){
   const all=[];
   for(let d=0;d<4;d++){
-    for(const p of PARTS){all.push({ch:p.ch,score:p.score});}
+    for(const p of PARTS) all.push({ch:p.ch,score:p.score});
   }
   shuffle(all);
-  const groups=[[],[],[],[]];
-  for(let i=0;i<28;i++){groups[Math.floor(i/7)].push(all[i]);}
+  playerGroups=[all.slice(0,7),all.slice(7,14),all.slice(14,21)];
+  masterGroup=all.slice(21,28);
+  masterOpen=false;
+  masterActiveIdx=-1;
+  exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+  renderBoard();
+  setStatus('');
+}
 
+function makeCardEl(c){
+  const card=document.createElement('div');
+  card.className='body-card';
+  card.innerHTML='<span class="score">'+c.score+'</span>'+
+    '<div class="svg-box">'+SVG[c.ch]+'</div>'+
+    '<span class="char-label">'+c.ch+'</span>';
+  return card;
+}
+
+function renderBoard(){
   const board=document.getElementById('board');
   board.style.display='flex';
   board.innerHTML='';
 
-  for(let g=0;g<3;g++){
+  /* ---- player columns ---- */
+  for(let p=0;p<3;p++){
     const col=document.createElement('div');
-    col.className='card-col';
-    groups[g].forEach(c=>{
-      const d=document.createElement('div');
-      d.className='body-card';
-      d.innerHTML='<span class="score">'+c.score+'</span>'+
-        '<div class="svg-box">'+SVG[c.ch]+'</div>'+
-        '<span class="char-label">'+c.ch+'</span>';
-      col.appendChild(d);
+    col.className='player-col';
+
+    const label=document.createElement('div');
+    label.className='player-label';
+    label.textContent='Player '+(p+1);
+    col.appendChild(label);
+
+    const wrap=document.createElement('div');
+    wrap.className='cards-wrap';
+
+    playerGroups[p].forEach((c,i)=>{
+      const card=makeCardEl(c);
+      card.dataset.player=p;
+      card.dataset.index=i;
+      card.onclick=()=>handleCardClick(p,i);
+      wrap.appendChild(card);
     });
+
+    col.appendChild(wrap);
+
+    const btn=document.createElement('button');
+    btn.className='exchange-btn';
+    btn.textContent='交換';
+    btn.onclick=()=>handleExchangeClick(p);
+    col.appendChild(btn);
+
     board.appendChild(col);
   }
 
+  /* ---- master group ---- */
   const mc=document.createElement('div');
   mc.className='master-col';
-  const mcard=document.createElement('div');
-  mcard.className='master-card';
-  mcard.textContent='後備';
-  mc.appendChild(mcard);
+
+  /* 後備 card – always visible, clickable to toggle */
+  const backupCard=document.createElement('div');
+  backupCard.className='master-card';
+  backupCard.textContent='後備';
+  backupCard.onclick=()=>{
+    masterOpen=!masterOpen;
+    renderBoard();
+  };
+  mc.appendChild(backupCard);
+
+  if(masterOpen){
+    /* open state: show all 7 cards with active toggles */
+    masterGroup.forEach((c,i)=>{
+      const row=document.createElement('div');
+      row.className='master-row';
+
+      const card=makeCardEl(c);
+      row.appendChild(card);
+
+      const btn=document.createElement('button');
+      btn.className='active-toggle'+(masterActiveIdx===i?' active-selected':'');
+      btn.textContent='A';
+      btn.onclick=(e)=>{
+        e.stopPropagation();
+        if(masterActiveIdx===i) masterActiveIdx=-1;
+        else masterActiveIdx=i;
+        renderBoard();
+      };
+      row.appendChild(btn);
+
+      mc.appendChild(row);
+    });
+  }else{
+    /* closed state */
+    if(masterActiveIdx!==-1){
+      const c=masterGroup[masterActiveIdx];
+      mc.appendChild(makeCardEl(c));
+    }
+    /* no active → nothing extra shown */
+  }
+
   board.appendChild(mc);
+  updateVisuals();
 }
+
+function handleExchangeClick(playerIdx){
+  if(exState.activePlayer===playerIdx){
+    exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+    updateVisuals();
+    setStatus('');
+    return;
+  }
+  exState={activePlayer:playerIdx,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+  updateVisuals();
+  setStatus('Select one of your Body Cards to exchange.');
+}
+
+function handleCardClick(playerIdx,cardIdx){
+  if(exState.activePlayer===-1)return;
+
+  if(playerIdx===exState.activePlayer){
+    if(exState.otherCardIdx!==-1)return;
+    exState.ownCardIdx=cardIdx;
+    updateVisuals();
+    setStatus('Now select a card from another player.');
+  }else{
+    if(exState.ownCardIdx===-1)return;
+    if(exState.otherCardIdx!==-1)return;
+    exState.otherPlayer=playerIdx;
+    exState.otherCardIdx=cardIdx;
+    updateVisuals();
+    setStatus('Click 決定 to confirm the exchange.');
+  }
+}
+
+function confirmSwap(){
+  const p1=exState.activePlayer,p2=exState.otherPlayer;
+  const i1=exState.ownCardIdx,i2=exState.otherCardIdx;
+  const temp=playerGroups[p1][i1];
+  playerGroups[p1][i1]=playerGroups[p2][i2];
+  playerGroups[p2][i2]=temp;
+
+  exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+  renderBoard();
+  setStatus('');
+}
+
+function updateVisuals(){
+  document.querySelectorAll('.body-card').forEach(card=>{
+    const p=+card.dataset.player;
+    const i=+card.dataset.index;
+    card.classList.remove('card-selectable-own','card-selected-own',
+                           'card-selectable-other','card-selected-other');
+
+    if(exState.activePlayer!==-1){
+      if(p===exState.activePlayer){
+        if(exState.ownCardIdx===-1)
+          card.classList.add('card-selectable-own');
+        else if(i===exState.ownCardIdx)
+          card.classList.add('card-selected-own');
+      }else{
+        if(exState.ownCardIdx!==-1 && exState.otherCardIdx===-1)
+          card.classList.add('card-selectable-other');
+        else if(exState.otherPlayer===p && i===exState.otherCardIdx)
+          card.classList.add('card-selected-other');
+      }
+    }
+  });
+
+  const bar=document.getElementById('action-bar');
+  if(exState.ownCardIdx!==-1 && exState.otherCardIdx!==-1){
+    bar.innerHTML='<button class="decide-btn" onclick="confirmSwap()">決定</button>';
+  }else{
+    bar.innerHTML='';
+  }
+}
+
+function setStatus(msg){document.getElementById('status').textContent=msg;}
 </script>
 </body>
 </html>
