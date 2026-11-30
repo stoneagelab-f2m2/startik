@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Body Cards</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;
+    background:#F4EDE6;
+    display:flex;justify-content:center;
+    min-height:100vh;
+    padding:24px 12px;
+  }
+  .container{text-align:center;padding-top:18px;}
+  h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
+  #startBtn{
+    font-size:20px;font-weight:600;color:#fff;
+    background:#C97D5E;border:none;border-radius:12px;
+    padding:12px 44px;cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,.15);
+    transition:transform .15s,box-shadow .15s;
+  }
+  #startBtn:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.18);}
+  #board{display:none;flex-direction:row;gap:18px;justify-content:center;align-items:flex-start;padding:24px 8px;}
+  .card-col{display:flex;flex-direction:column;gap:7px;}
+  .master-col{margin-left:36px;display:flex;align-items:flex-start;}
+  .body-card{
+    width:150px;height:180px;border-radius:14px;
+    background:#fff;position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.07);
+    transition:transform .2s;
+  }
+  .body-card:hover{transform:translateY(-3px);}
+  .score{
+    position:absolute;top:10px;right:14px;
+    font-size:22px;font-weight:700;color:#555;
+    font-family:'Segoe UI',sans-serif;
+  }
+  .svg-box{margin-top:18px;display:flex;align-items:center;justify-content:center;}
+  .char-label{font-size:18px;color:#9A8A80;margin-top:6px;font-weight:500;}
+  .master-card{
+    width:150px;height:180px;border-radius:14px;
+    background:#EDE4DC;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.07);
+    font-size:30px;color:#B5A69C;font-weight:600;letter-spacing:4px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Body Cards</h1>
+  <button id="startBtn" onclick="startGame()">Start</button>
+  <div id="board"></div>
+</div>
+
+<script>
+const PARTS=[
+  {ch:'心',score:7},
+  {ch:'口',score:1},
+  {ch:'鼻',score:2},
+  {ch:'耳',score:3},
+  {ch:'眼',score:3},
+  {ch:'手',score:4},
+  {ch:'腳',score:4}
+];
+
+const SVG={
+'心':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M32 54 C18 42,6 30,6 20 C6 12,12 5,20 5 C26 5,30 9,32 14 C34 9,38 5,44 5 C52 5,58 12,58 20 C58 30,46 42,32 54 Z" fill="#C97D5E"/></svg>',
+'口':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M8 26 C16 18,48 18,56 26 C48 36,16 36,8 26 Z" fill="#C97D5E"/></svg>',
+'鼻':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M26 6 L32 16 C36 24,40 30,38 38 C36 42,30 44,26 42 C22 40,20 34,24 26 Z" fill="#C97D5E"/></svg>',
+'耳':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M24 10 C24 10,36 4,44 10 C50 16,50 30,44 40 C40 46,32 48,26 44 C20 40,18 28,24 18 Z" fill="#C97D5E"/></svg>',
+'眼':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M4 32 C4 18,18 8,32 8 C46 8,60 18,60 32 C60 46,46 56,32 56 C18 56,4 46,4 32 Z" fill="#C97D5E"/><circle cx="32" cy="32" r="9" fill="#F4EDE6"/><circle cx="32" cy="32" r="5" fill="#C97D5E"/></svg>',
+'手':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M8 56 L8 26 C8 18,12 12,18 12 L18 6 C18 2,22 0,26 0 C28 0,30 2,30 6 L30 8 C30 4,34 0,38 0 C40 0,42 2,42 6 L42 8 C42 4,46 0,50 0 C52 0,54 2,54 6 L54 26 C54 38,48 50,40 54 C32 58,16 58,10 54 Z" fill="#C97D5E"/></svg>',
+'腳':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="58" height="58"><path d="M18 50 C18 56,24 58,32 58 C40 58,46 56,46 50 L46 28 C46 18,42 12,32 12 C22 12,18 18,18 28 Z" fill="#C97D5E"/><circle cx="20" cy="10" r="4" fill="#C97D5E"/><circle cx="32" cy="8" r="4" fill="#C97D5E"/><circle cx="44" cy="10" r="4" fill="#C97D5E"/></svg>'
+};
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    let j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function startGame(){
+  const all=[];
+  for(let d=0;d<4;d++){
+    for(const p of PARTS){all.push({ch:p.ch,score:p.score});}
+  }
+  shuffle(all);
+  const groups=[[],[],[],[]];
+  for(let i=0;i<28;i++){groups[Math.floor(i/7)].push(all[i]);}
+
+  const board=document.getElementById('board');
+  board.style.display='flex';
+  board.innerHTML='';
+
+  for(let g=0;g<3;g++){
+    const col=document.createElement('div');
+    col.className='card-col';
+    groups[g].forEach(c=>{
+      const d=document.createElement('div');
+      d.className='body-card';
+      d.innerHTML='<span class="score">'+c.score+'</span>'+
+        '<div class="svg-box">'+SVG[c.ch]+'</div>'+
+        '<span class="char-label">'+c.ch+'</span>';
+      col.appendChild(d);
+    });
+    board.appendChild(col);
+  }
+
+  const mc=document.createElement('div');
+  mc.className='master-col';
+  const mcard=document.createElement('div');
+  mcard.className='master-card';
+  mcard.textContent='後備';
+  mc.appendChild(mcard);
+  board.appendChild(mc);
+}
+</script>
+</body>
+</html>
