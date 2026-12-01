@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Body Cards - Game v3</title>
+<title>Body Cards - Game v4</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{
@@ -49,12 +49,11 @@ h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
 .svg-box{margin-top:18px;display:flex;align-items:center;justify-content:center;}
 .char-label{font-size:18px;color:#9A8A80;margin-top:6px;font-weight:500;}
 
-/* exchange-mode card states */
-.card-selectable-own{cursor:pointer;outline:3px solid #4A90D9;outline-offset:2px;}
-.card-selected-own{outline:3px solid #4A90D9;outline-offset:2px;background:#EBF4FF;}
-.card-selectable-other{cursor:pointer;}
-.card-selectable-other:hover{outline:3px solid #5CB85C;outline-offset:2px;}
-.card-selected-other{outline:3px solid #5CB85C;outline-offset:2px;background:#EBF9EB;}
+/* v4 multi-select card states */
+.card-selectable{cursor:pointer;}
+.card-selectable:hover{outline:3px solid #4A90D9;outline-offset:2px;}
+.card-selected-a{outline:3px solid #4A90D9;outline-offset:2px;background:#EBF4FF;cursor:pointer;}
+.card-selected-b{outline:3px solid #5CB85C;outline-offset:2px;background:#EBF9EB;cursor:pointer;}
 
 .exchange-btn{
   font-size:16px;font-weight:600;color:#fff;
@@ -62,6 +61,7 @@ h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
   padding:8px 24px;cursor:pointer;margin-top:12px;
 }
 .exchange-btn:hover{background:#B86E50;}
+.exchange-btn.active{background:#4A90D9;}
 
 /* ---- master group ---- */
 .master-col{margin-left:36px;display:flex;flex-direction:column;align-items:center;gap:6px;}
@@ -91,7 +91,7 @@ h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
 
 #action-bar{
   min-height:60px;display:flex;align-items:center;justify-content:center;
-  margin-top:16px;gap:12px;
+  margin-top:16px;gap:12px;flex-wrap:wrap;
 }
 .decide-btn{
   font-size:20px;font-weight:700;color:#fff;
@@ -100,6 +100,15 @@ h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
   box-shadow:0 4px 12px rgba(92,184,92,.3);
 }
 .decide-btn:hover{background:#4CA34C;}
+
+.cancel-btn{
+  font-size:15px;font-weight:600;color:#fff;
+  background:#E74C3C;border:none;border-radius:10px;
+  padding:8px 20px;cursor:pointer;
+}
+.cancel-btn:hover{background:#C0392B;}
+
+.warning-text{color:#C0392B;font-size:14px;font-weight:500;}
 </style>
 </head>
 <body>
@@ -131,7 +140,16 @@ let playerGroups=[[],[],[]];
 let masterGroup=[];
 let masterOpen=false;
 let masterActiveIdx=-1;
-let exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+
+/* v4 exchange state – supports multi-select + master target */
+let exState={
+  phase:'idle',   /* 'idle' | 'selA' | 'selB' | 'master_pending' */
+  playerA:-1,    /* which player initiated (0-2) */
+  selA:[],       /* indices selected from player A */
+  playerB:-1,    /* other player for P-to-P (-1 if none) */
+  selB:[],       /* indices selected from player B */
+  isMaster:false /* true when exchanging with master */
+};
 
 function shuffle(a){
   for(let i=a.length-1;i>0;i--){
@@ -139,6 +157,10 @@ function shuffle(a){
     [a[i],a[j]]=[a[j],a[i]];
   }
   return a;
+}
+
+function resetExchange(){
+  exState={phase:'idle',playerA:-1,selA:[],playerB:-1,selB:[],isMaster:false};
 }
 
 function startGame(){
@@ -151,7 +173,7 @@ function startGame(){
   masterGroup=all.slice(21,28);
   masterOpen=false;
   masterActiveIdx=-1;
-  exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+  resetExchange();
   renderBoard();
   setStatus('');
 }
@@ -196,6 +218,9 @@ function renderBoard(){
     const btn=document.createElement('button');
     btn.className='exchange-btn';
     btn.textContent='交換';
+    if(exState.phase!=='idle' && exState.playerA===p){
+      btn.classList.add('active');
+    }
     btn.onclick=()=>handleExchangeClick(p);
     col.appendChild(btn);
 
@@ -206,18 +231,13 @@ function renderBoard(){
   const mc=document.createElement('div');
   mc.className='master-col';
 
-  /* 後備 card – always visible, clickable to toggle */
   const backupCard=document.createElement('div');
   backupCard.className='master-card';
   backupCard.textContent='後備';
-  backupCard.onclick=()=>{
-    masterOpen=!masterOpen;
-    renderBoard();
-  };
+  backupCard.onclick=handleReserveCardClick;
   mc.appendChild(backupCard);
 
   if(masterOpen){
-    /* open state: show all 7 cards with active toggles */
     masterGroup.forEach((c,i)=>{
       const row=document.createElement('div');
       row.className='master-row';
@@ -239,87 +259,185 @@ function renderBoard(){
       mc.appendChild(row);
     });
   }else{
-    /* closed state */
     if(masterActiveIdx!==-1){
       const c=masterGroup[masterActiveIdx];
       mc.appendChild(makeCardEl(c));
     }
-    /* no active → nothing extra shown */
   }
 
   board.appendChild(mc);
   updateVisuals();
 }
 
+/* ---- v4 exchange handlers ---- */
+
 function handleExchangeClick(playerIdx){
-  if(exState.activePlayer===playerIdx){
-    exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
-    updateVisuals();
-    setStatus('');
-    return;
+  if(exState.phase==='idle'){
+    exState.playerA=playerIdx;
+    exState.selA=[];
+    exState.phase='selA';
+  }else if(exState.phase==='selA'){
+    if(playerIdx===exState.playerA){
+      resetExchange();
+    }else{
+      exState.playerB=playerIdx;
+      exState.selB=[];
+      exState.phase='selB';
+      exState.isMaster=false;
+    }
+  }else if(exState.phase==='selB'){
+    if(playerIdx===exState.playerA){
+      resetExchange();
+    }
+  }else if(exState.phase==='master_pending'){
+    if(playerIdx===exState.playerA){
+      resetExchange();
+    }
   }
-  exState={activePlayer:playerIdx,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
   updateVisuals();
-  setStatus('Select one of your Body Cards to exchange.');
 }
 
 function handleCardClick(playerIdx,cardIdx){
-  if(exState.activePlayer===-1)return;
-
-  if(playerIdx===exState.activePlayer){
-    if(exState.otherCardIdx!==-1)return;
-    exState.ownCardIdx=cardIdx;
-    updateVisuals();
-    setStatus('Now select a card from another player.');
-  }else{
-    if(exState.ownCardIdx===-1)return;
-    if(exState.otherCardIdx!==-1)return;
-    exState.otherPlayer=playerIdx;
-    exState.otherCardIdx=cardIdx;
-    updateVisuals();
-    setStatus('Click 決定 to confirm the exchange.');
+  if(exState.phase==='selA' && playerIdx===exState.playerA){
+    toggleInArray(exState.selA,cardIdx);
+  }else if(exState.phase==='selB' && playerIdx===exState.playerB){
+    toggleInArray(exState.selB,cardIdx);
   }
+  updateVisuals();
+}
+
+function handleReserveCardClick(){
+  if(exState.phase==='selA'){
+    exState.isMaster=true;
+    exState.phase='master_pending';
+  }else if(exState.phase==='selB' || exState.phase==='master_pending'){
+    return; /* during exchange, ignore */
+  }else{
+    masterOpen=!masterOpen;
+  }
+  renderBoard();
+}
+
+function toggleInArray(arr,idx){
+  const i=arr.indexOf(idx);
+  if(i>=0) arr.splice(i,1);
+  else arr.push(idx);
 }
 
 function confirmSwap(){
-  const p1=exState.activePlayer,p2=exState.otherPlayer;
-  const i1=exState.ownCardIdx,i2=exState.otherCardIdx;
-  const temp=playerGroups[p1][i1];
-  playerGroups[p1][i1]=playerGroups[p2][i2];
-  playerGroups[p2][i2]=temp;
+  if(exState.isMaster){
+    /* ---- master exchange: N player cards <-> 1 active master card ---- */
+    const p=exState.playerA;
+    const sortedIdxs=[...exState.selA].sort((a,b)=>b-a);
+    const movingCards=sortedIdxs.map(i=>playerGroups[p][i]);
 
-  exState={activePlayer:-1,ownCardIdx:-1,otherPlayer:-1,otherCardIdx:-1};
+    for(const i of sortedIdxs){
+      playerGroups[p].splice(i,1);
+    }
+
+    const masterCard=masterGroup[masterActiveIdx];
+    playerGroups[p].push(masterCard);
+
+    masterGroup.splice(masterActiveIdx,1);
+    for(const c of movingCards){
+      masterGroup.push(c);
+    }
+
+    masterActiveIdx=-1;
+  }else{
+    /* ---- player-to-player: swap equal-count sets position-wise ---- */
+    const pA=exState.playerA,pB=exState.playerB;
+    const sortedA=[...exState.selA].sort((a,b)=>a-b);
+    const sortedB=[...exState.selB].sort((a,b)=>a-b);
+
+    for(let i=0;i<sortedA.length;i++){
+      const temp=playerGroups[pA][sortedA[i]];
+      playerGroups[pA][sortedA[i]]=playerGroups[pB][sortedB[i]];
+      playerGroups[pB][sortedB[i]]=temp;
+    }
+  }
+
+  resetExchange();
   renderBoard();
-  setStatus('');
 }
 
+/* ---- v4 visual updates ---- */
+
 function updateVisuals(){
+  /* card CSS classes */
   document.querySelectorAll('.body-card').forEach(card=>{
     const p=+card.dataset.player;
     const i=+card.dataset.index;
-    card.classList.remove('card-selectable-own','card-selected-own',
-                           'card-selectable-other','card-selected-other');
+    card.classList.remove('card-selectable','card-selected-a','card-selected-b');
 
-    if(exState.activePlayer!==-1){
-      if(p===exState.activePlayer){
-        if(exState.ownCardIdx===-1)
-          card.classList.add('card-selectable-own');
-        else if(i===exState.ownCardIdx)
-          card.classList.add('card-selected-own');
-      }else{
-        if(exState.ownCardIdx!==-1 && exState.otherCardIdx===-1)
-          card.classList.add('card-selectable-other');
-        else if(exState.otherPlayer===p && i===exState.otherCardIdx)
-          card.classList.add('card-selected-other');
+    if(exState.phase==='selA' && p===exState.playerA){
+      if(exState.selA.includes(i))
+        card.classList.add('card-selected-a');
+      else
+        card.classList.add('card-selectable');
+    }else if(exState.phase==='selB'){
+      if(p===exState.playerA){
+        if(exState.selA.includes(i))
+          card.classList.add('card-selected-a');
+      }else if(p===exState.playerB){
+        if(exState.selB.includes(i))
+          card.classList.add('card-selected-b');
+        else
+          card.classList.add('card-selectable');
       }
     }
   });
 
+  /* action bar */
   const bar=document.getElementById('action-bar');
-  if(exState.ownCardIdx!==-1 && exState.otherCardIdx!==-1){
-    bar.innerHTML='<button class="decide-btn" onclick="confirmSwap()">決定</button>';
-  }else{
-    bar.innerHTML='';
+  bar.innerHTML='';
+
+  if(exState.phase==='idle'){
+    return;
+  }
+
+  /* Cancel button */
+  const cancelBtn=document.createElement('button');
+  cancelBtn.className='cancel-btn';
+  cancelBtn.textContent='Cancel';
+  cancelBtn.onclick=()=>{resetExchange();renderBoard();};
+  bar.appendChild(cancelBtn);
+
+  let showDecide=false;
+  let warnMsg='';
+
+  if(exState.phase==='selB'){
+    const nA=exState.selA.length,nB=exState.selB.length;
+    if(nA>0 && nB>0 && nA===nB){
+      showDecide=true;
+    }else{
+      warnMsg='Need '+nA+' card(s) from Player '+(exState.playerB+1)+
+              ' — currently selected '+nB+'.';
+    }
+  }else if(exState.phase==='master_pending'){
+    const sum=exState.selA.reduce((s,i)=>s+playerGroups[exState.playerA][i].score,0);
+    if(masterActiveIdx!==-1 && exState.selA.length>0){
+      const activeScore=masterGroup[masterActiveIdx].score;
+      if(sum>=activeScore) showDecide=true;
+      else warnMsg='Sum '+sum+' < Active '+activeScore+'. Need more cards.';
+    }else{
+      warnMsg='No Active card in Master Group. Open it first and set one active.';
+    }
+  }
+
+  if(warnMsg){
+    const warn=document.createElement('span');
+    warn.className='warning-text';
+    warn.textContent=warnMsg;
+    bar.appendChild(warn);
+  }
+
+  if(showDecide){
+    const decideBtn=document.createElement('button');
+    decideBtn.className='decide-btn';
+    decideBtn.textContent='決定';
+    decideBtn.onclick=confirmSwap;
+    bar.appendChild(decideBtn);
   }
 }
 
