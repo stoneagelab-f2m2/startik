@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Body Cards - Game v4</title>
+<title>Body Cards - Game v7</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{
@@ -16,16 +16,55 @@ body{
 .container{text-align:center;padding-top:18px;}
 h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
 
-#startBtn{
+/* ---- top buttons (Start + Settings side by side) ---- */
+.top-btns{display:flex;justify-content:center;gap:12px;margin-bottom:8px;}
+#startBtn,#settingsBtn{
   font-size:20px;font-weight:600;color:#fff;
   background:#C97D5E;border:none;border-radius:12px;
-  padding:12px 44px;cursor:pointer;
+  padding:12px 34px;cursor:pointer;
   box-shadow:0 4px 12px rgba(0,0,0,.15);
   transition:transform .15s,box-shadow .15s;
 }
-#startBtn:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.18);}
+#startBtn:hover,#settingsBtn:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.18);}
 
 #status{font-size:15px;color:#7A6A60;min-height:24px;margin-bottom:10px;}
+
+/* ---- settings panel overlay ---- */
+.panel-overlay{
+  display:none;position:absolute;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,.35);z-index:50;
+  align-items:center;justify-content:center;
+}
+.settings-panel{
+  width:480px;max-width:92vw;background:#fff;border-radius:16px;
+  box-shadow:0 10px 40px rgba(0,0,0,.25);
+  padding:20px 22px;position:relative;
+}
+.settings-title{font-size:20px;font-weight:700;color:#5B4A40;margin-bottom:6px;}
+.close-x{
+  position:absolute;top:14px;right:16px;width:30px;height:30px;
+  border-radius:50%;border:none;background:#EDE4DC;color:#8A7A70;
+  font-size:16px;font-weight:700;cursor:pointer;line-height:1;
+}
+.close-x:hover{background:#E0D4C9;}
+.setting-row{display:flex;align-items:center;gap:12px;margin-top:18px;}
+.setting-label{font-size:15px;color:#5B4A40;font-weight:600;}
+.sub-label{font-size:14px;color:#7A6A60;font-weight:500;}
+#atMostOneCardSelect,#atMostTwoCardSelect{
+  font-size:15px;padding:6px 10px;border-radius:8px;
+  border:1px solid #C9B8AC;background:#FDFBF9;color:#333;cursor:pointer;
+}
+/* v7 per-type score settings list */
+.score-setting-list{margin-top:18px;display:flex;flex-direction:column;gap:8px;}
+.score-setting-row{display:flex;align-items:center;gap:10px;}
+.score-setting-name{font-size:15px;color:#5B4A40;font-weight:600;width:34px;text-align:center;}
+.score-select{
+  font-size:15px;padding:5px 8px;border-radius:8px;
+  border:1px solid #C9B8AC;background:#FDFBF9;color:#333;cursor:pointer;
+}
+/* reserved buffer area for future settings */
+.settings-buffer{min-height:220px;margin-top:14px;}
+.buffer-note{font-size:12px;color:#C7B8AC;text-align:center;padding-top:8px;}
 
 #board{
   display:none;flex-direction:row;gap:18px;
@@ -114,10 +153,46 @@ h1{font-size:30px;color:#5B4A40;margin-bottom:16px;letter-spacing:1px;}
 <body>
 <div class="container">
   <h1>Body Cards</h1>
-  <button id="startBtn" onclick="startGame()">Start</button>
+  <div class="top-btns">
+    <button id="startBtn" onclick="startGame()">Start</button>
+    <button id="settingsBtn" onclick="openSettings()">設定</button>
+  </div>
   <div id="status"></div>
   <div id="board"></div>
   <div id="action-bar"></div>
+</div>
+
+<!-- settings panel overlay -->
+<div class="panel-overlay" id="settingsOverlay">
+  <div class="settings-panel">
+    <button class="close-x" onclick="closeSettings()">&times;</button>
+    <div class="settings-title">設定</div>
+
+    <!-- Setting: At Most One Card -->
+    <div class="setting-row">
+      <input type="checkbox" id="atMostOneCheck">
+      <label class="setting-label" for="atMostOneCheck">派發給玩家的牌當中最多只可以有一張</label>
+      <span class="sub-label">這款牌</span>
+      <select id="atMostOneCardSelect"></select>
+    </div>
+
+    <!-- Setting: At Most Two Card -->
+    <div class="setting-row">
+      <input type="checkbox" id="atMostTwoCheck">
+      <label class="setting-label" for="atMostTwoCheck">派發給玩家的牌當中最多只可以有二張</label>
+      <span class="sub-label">這款牌</span>
+      <select id="atMostTwoCardSelect"></select>
+    </div>
+
+    <!-- v7: per-type score settings -->
+    <div class="score-setting-list" id="scoreSettingList"></div>
+
+    <!-- Reserved buffer for future settings -->
+    <div class="settings-buffer">
+      <div class="buffer-note">（其他選項將在此處加入）</div>
+    </div>
+
+  </div>
 </div>
 
 <script>
@@ -141,6 +216,17 @@ let masterGroup=[];
 let masterOpen=false;
 let masterActiveIdx=-1;
 
+/* v7 settings state (v6 fields + per-type scores) */
+let settings={
+  atMostOneEnabled:false,
+  atMostOneCard:'心',
+  atMostTwoEnabled:false,
+  atMostTwoCard:'口',
+  scores:{}
+};
+/* v7: default score per body-part type = original PARTS score */
+for(const p of PARTS){ settings.scores[p.ch]=p.score; }
+
 /* v4 exchange state – supports multi-select + master target */
 let exState={
   phase:'idle',   /* 'idle' | 'selA' | 'selB' | 'master_pending' */
@@ -163,14 +249,80 @@ function resetExchange(){
   exState={phase:'idle',playerA:-1,selA:[],playerB:-1,selB:[],isMaster:false};
 }
 
+/* v6: enforce the optional deal constraints among all Player Groups.
+   Both options may be active at once; if both target the same card type,
+   the stricter limit wins. Deterministic bounded fix-up — no repeated random
+   re-shuffles, so it always terminates (no infinite loop). Excess copies are
+   swapped into the Master (backup) group, preserving the board-wide multiset
+   and leaving players with at most `limit` of each constrained card. */
+function applyCardLimits(){
+  /* effective limit per card type (stricter wins if a type is in both) */
+  const limits={};
+  if(settings.atMostOneEnabled){
+    limits[settings.atMostOneCard]=Math.min(limits[settings.atMostOneCard]||Infinity,1);
+  }
+  if(settings.atMostTwoEnabled){
+    limits[settings.atMostTwoCard]=Math.min(limits[settings.atMostTwoCard]||Infinity,2);
+  }
+  const types=Object.keys(limits);
+  if(types.length===0) return;
+
+  /* flatten player cards in order */
+  const P=[];
+  for(let g=0;g<3;g++){
+    for(let i=0;i<playerGroups[g].length;i++) P.push(playerGroups[g][i]);
+  }
+  const M=masterGroup.slice();
+
+  /* bounded fix-up: push excess copies of the violated card into Master.
+     Each pass strictly reduces total excess, so it terminates. */
+  let guard=0;
+  while(guard<40){
+    let violated=null;
+    for(const c of types){
+      let cnt=0;
+      for(let i=0;i<P.length;i++) if(P[i].ch===c) cnt++;
+      if(cnt>limits[c]){ violated=c; break; }
+    }
+    if(!violated) break;
+
+    /* safe master slot: a card type with NO constraint (so bringing it in
+       cannot raise another limit). Always available when a violation exists. */
+    let mIdx=-1;
+    for(let mi=0;mi<M.length;mi++){
+      if(types.indexOf(M[mi].ch)===-1){ mIdx=mi; break; }
+    }
+    /* first player position still holding the violated card */
+    let pIdx=-1;
+    for(let i=0;i<P.length;i++) if(P[i].ch===violated){ pIdx=i; break; }
+    if(pIdx===-1 || mIdx===-1) break; /* safety: nothing left to move */
+
+    const tmp=P[pIdx]; P[pIdx]=M[mIdx]; M[mIdx]=tmp;
+    guard++;
+  }
+
+  /* write back (each player group keeps its original length) */
+  let off=0;
+  for(let g=0;g<3;g++){
+    const len=playerGroups[g].length;
+    playerGroups[g]=P.slice(off,off+len);
+    off+=len;
+  }
+  masterGroup=M;
+}
+
 function startGame(){
   const all=[];
   for(let d=0;d<4;d++){
-    for(const p of PARTS) all.push({ch:p.ch,score:p.score});
+    for(const p of PARTS) all.push({ch:p.ch,score:settings.scores[p.ch]});
   }
   shuffle(all);
   playerGroups=[all.slice(0,7),all.slice(7,14),all.slice(14,21)];
   masterGroup=all.slice(21,28);
+
+  /* v6: apply the optional deal constraints (one and/or two) */
+  applyCardLimits();
+
   masterOpen=false;
   masterActiveIdx=-1;
   resetExchange();
@@ -348,7 +500,7 @@ function confirmSwap(){
     /* ---- player-to-player: swap equal-count sets position-wise ---- */
     const pA=exState.playerA,pB=exState.playerB;
     const sortedA=[...exState.selA].sort((a,b)=>a-b);
-    const sortedB=[...exState.selB].sort((a,b)=>a-b);
+    const sortedB=[...exState.selB].sort((a,b)=>b-a);
 
     for(let i=0;i<sortedA.length;i++){
       const temp=playerGroups[pA][sortedA[i]];
@@ -442,6 +594,102 @@ function updateVisuals(){
 }
 
 function setStatus(msg){document.getElementById('status').textContent=msg;}
+
+/* ---- v6 settings panel wiring ---- */
+
+function fillPartSelect(selId,chosenValue){
+  const sel=document.getElementById(selId);
+  sel.innerHTML='';
+  for(const p of PARTS){
+    const opt=document.createElement('option');
+    opt.value=p.ch;
+    opt.textContent=p.ch;
+    sel.appendChild(opt);
+  }
+  sel.value=chosenValue;
+}
+
+/* v7: build the per-type score selects (0..10) once */
+function buildScoreSettings(){
+  const wrap=document.getElementById('scoreSettingList');
+  wrap.innerHTML='';
+  for(const p of PARTS){
+    const row=document.createElement('div');
+    row.className='score-setting-row';
+
+    const name=document.createElement('span');
+    name.className='score-setting-name';
+    name.textContent=p.ch;
+    row.appendChild(name);
+
+    const sel=document.createElement('select');
+    sel.className='score-select';
+    for(let v=0;v<=10;v++){
+      const opt=document.createElement('option');
+      opt.value=String(v);
+      opt.textContent=String(v);
+      sel.appendChild(opt);
+    }
+    sel.value=String(settings.scores[p.ch]);
+    sel.addEventListener('change',()=>{
+      settings.scores[p.ch]=parseInt(sel.value,10);
+      applyScoresToBoard();
+    });
+    row.appendChild(sel);
+
+    wrap.appendChild(row);
+  }
+}
+
+/* v7: push configured scores into the dealt cards & refresh the view */
+function applyScoresToBoard(){
+  for(let g=0;g<3;g++){
+    for(let i=0;i<playerGroups[g].length;i++){
+      playerGroups[g][i].score=settings.scores[playerGroups[g][i].ch];
+    }
+  }
+  for(let i=0;i<masterGroup.length;i++){
+    masterGroup[i].score=settings.scores[masterGroup[i].ch];
+  }
+  const board=document.getElementById('board');
+  if(board && board.style.display==='flex'){
+    renderBoard();
+  }
+}
+
+function openSettings(){
+  document.getElementById('atMostOneCheck').checked=settings.atMostOneEnabled;
+  document.getElementById('atMostTwoCheck').checked=settings.atMostTwoEnabled;
+  fillPartSelect('atMostOneCardSelect',settings.atMostOneCard);
+  fillPartSelect('atMostTwoCardSelect',settings.atMostTwoCard);
+  const overlay=document.getElementById('settingsOverlay');
+  overlay.style.display='flex';
+}
+
+function closeSettings(){
+  document.getElementById('settingsOverlay').style.display='none';
+}
+
+/* keep the settings object in sync with the controls */
+document.addEventListener('DOMContentLoaded',()=>{
+  buildScoreSettings();
+  const chk1=document.getElementById('atMostOneCheck');
+  const sel1=document.getElementById('atMostOneCardSelect');
+  const chk2=document.getElementById('atMostTwoCheck');
+  const sel2=document.getElementById('atMostTwoCardSelect');
+  chk1.addEventListener('change',()=>{
+    settings.atMostOneEnabled=chk1.checked;
+  });
+  sel1.addEventListener('change',()=>{
+    settings.atMostOneCard=sel1.value;
+  });
+  chk2.addEventListener('change',()=>{
+    settings.atMostTwoEnabled=chk2.checked;
+  });
+  sel2.addEventListener('change',()=>{
+    settings.atMostTwoCard=sel2.value;
+  });
+});
 </script>
 </body>
 </html>
